@@ -69,6 +69,8 @@ export default function App() {
   const [inputHours, setInputHours] = useState({});
   const [saved, setSaved] = useState(false);
   const [targetInput, setTargetInput] = useState({});
+  const [newTopic, setNewTopic] = useState({ title: "", desc: "" });
+  const [topicSaved, setTopicSaved] = useState(false);
 
   useEffect(() => { saveData(data); }, [data]);
 
@@ -112,6 +114,25 @@ export default function App() {
     if (!isNaN(n) && n > 0) {
       setData(d => ({ ...d, targets: { ...d.targets, [sid]: n } }));
     }
+  }
+
+  function addTopic(sid) {
+    if (!newTopic.title.trim()) return;
+    const entry = { id: Date.now(), title: newTopic.title.trim(), desc: newTopic.desc.trim(), date: todayKey };
+    setData(d => ({
+      ...d,
+      topics: { ...d.topics, [sid]: [...(d.topics?.[sid] || []), entry] }
+    }));
+    setNewTopic({ title: "", desc: "" });
+    setTopicSaved(true);
+    setTimeout(() => setTopicSaved(false), 2000);
+  }
+
+  function deleteTopic(sid, id) {
+    setData(d => ({
+      ...d,
+      topics: { ...d.topics, [sid]: (d.topics?.[sid] || []).filter(t => t.id !== id) }
+    }));
   }
 
   const quote = ANIME_QUOTES[quoteIdx];
@@ -541,7 +562,7 @@ export default function App() {
               </div>
 
               {/* Log hours for this subject */}
-              <div style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${s.color}30`, borderRadius: 16, padding: "1.5rem" }}>
+              <div style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${s.color}30`, borderRadius: 16, padding: "1.5rem", marginBottom: "1.5rem" }}>
                 <h2 style={{ margin: "0 0 1rem", fontSize: 14, fontWeight: 600 }}>Log Hours for Today</h2>
                 <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
                   <input type="number" min="0" max="12" step="0.5" placeholder="Hours to add"
@@ -553,6 +574,66 @@ export default function App() {
                   </button>
                   {saved && <span style={{ color: "#10b981", fontSize: 13 }}>✅ Logged!</span>}
                 </div>
+              </div>
+
+              {/* Topics Learned */}
+              <div style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${s.color}30`, borderRadius: 16, padding: "1.5rem" }}>
+                <h2 style={{ margin: "0 0 1rem", fontSize: 14, fontWeight: 600 }}>📖 Topics Learned</h2>
+
+                {/* Add new topic form */}
+                <div style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 12, padding: "1rem", marginBottom: "1.2rem" }}>
+                  <p style={{ margin: "0 0 10px", fontSize: 12, color: "#94a3b8", fontWeight: 600 }}>ADD NEW TOPIC</p>
+                  <input
+                    placeholder="Topic title  e.g. Joins in SQL, Inheritance in OOP..."
+                    value={newTopic.title}
+                    onChange={e => setNewTopic(t => ({ ...t, title: e.target.value }))}
+                    style={{ width: "100%", boxSizing: "border-box", marginBottom: 8, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: 10, color: "#fff", padding: "9px 14px", fontSize: 13 }} />
+                  <textarea
+                    placeholder="Description / notes  — what you understood, key points, formulas, examples..."
+                    value={newTopic.desc}
+                    onChange={e => setNewTopic(t => ({ ...t, desc: e.target.value }))}
+                    rows={3}
+                    style={{ width: "100%", boxSizing: "border-box", marginBottom: 10, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: 10, color: "#fff", padding: "9px 14px", fontSize: 13, resize: "vertical", fontFamily: "inherit" }} />
+                  <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                    <button onClick={() => addTopic(activeSubject)}
+                      style={{ padding: "8px 20px", borderRadius: 10, border: "none", background: s.color, color: "#fff", fontWeight: 600, cursor: "pointer", fontSize: 13 }}>
+                      + Save Topic
+                    </button>
+                    {topicSaved && <span style={{ color: "#10b981", fontSize: 13 }}>✅ Topic saved!</span>}
+                  </div>
+                </div>
+
+                {/* Topics list */}
+                {(data.topics?.[activeSubject] || []).length === 0 ? (
+                  <div style={{ textAlign: "center", padding: "2rem", color: "#475569" }}>
+                    <p style={{ fontSize: 32, margin: "0 0 8px" }}>📚</p>
+                    <p style={{ margin: 0, fontSize: 13 }}>No topics added yet. Start logging what you learn!</p>
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                    {[...(data.topics?.[activeSubject] || [])].reverse().map((topic, idx) => (
+                      <div key={topic.id} style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${s.color}25`, borderRadius: 12, padding: "1rem 1.2rem", position: "relative" }}>
+                        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
+                          <div style={{ flex: 1 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                              <span style={{ background: `${s.color}20`, color: s.color, borderRadius: 6, padding: "2px 10px", fontSize: 11, fontWeight: 700 }}>#{(data.topics?.[activeSubject] || []).length - idx}</span>
+                              <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "#e2e8f0" }}>{topic.title}</h3>
+                            </div>
+                            {topic.desc && (
+                              <p style={{ margin: "0 0 6px", fontSize: 13, color: "#94a3b8", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{topic.desc}</p>
+                            )}
+                            <p style={{ margin: 0, fontSize: 11, color: "#475569" }}>📅 {topic.date}</p>
+                          </div>
+                          <button onClick={() => deleteTopic(activeSubject, topic.id)}
+                            title="Delete topic"
+                            style={{ background: "rgba(239,68,68,0.15)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: 8, color: "#ef4444", cursor: "pointer", padding: "4px 10px", fontSize: 12, flexShrink: 0 }}>
+                            🗑
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           );
